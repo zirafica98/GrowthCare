@@ -62,7 +62,7 @@ export const OCR_STATUS_LABEL: Record<string, { l: string; tone: string }> = {
 
     <input #camera type="file" accept="image/*" capture="environment" hidden (change)="picked($event)" />
     <input #gallery type="file" accept="image/*" multiple hidden (change)="picked($event)" />
-    <input #filePick type="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,.heic,.heif,.pdf" hidden (change)="picked($event)" />
+    <input #filePick type="file" multiple accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,.heic,.heif,.pdf" hidden (change)="picked($event)" />
 
     <app-sheet [open]="addOpen()" title="Dodaj dokument" (closed)="closeAdd()">
       <div class="stack">
@@ -87,11 +87,11 @@ export const OCR_STATUS_LABEL: Record<string, { l: string; tone: string }> = {
             }
             @if (!isPdf() && files().length < maxPages) {
               <div class="row add-page">
-                <button class="btn sm outline grow" type="button" (click)="camera.click()"><app-icon name="camera" [size]="16" /> Uslikaj još stranu</button>
-                <button class="btn sm outline grow" type="button" (click)="gallery.click()"><app-icon name="image" [size]="16" /> Iz galerije</button>
+                <button class="btn sm outline grow" type="button" (click)="camera.click()"><app-icon name="camera" [size]="16" /> Uslikaj sledeću</button>
+                <button class="btn sm primary grow" type="button" (click)="gallery.click()"><app-icon name="plus" [size]="16" /> Sledeća strana iz galerije</button>
               </div>
             }
-            @if (files().length > 1) { <p class="tiny muted" style="margin:6px 2px 0">{{ files().length }} strane se čuvaju kao jedan PDF dokument.</p> }
+            <p class="tiny muted" style="margin:6px 2px 0">{{ files().length > 1 ? files().length + ' strane se čuvaju kao jedan PDF dokument.' : 'Dokument ima više strana? Dodajte ih redom, jednu po jednu.' }}</p>
           </div>
           <div class="field"><label for="d-cat">Kategorija</label>
             <select id="d-cat" class="select" [(ngModel)]="category">@for (f of filters.slice(1); track f.v) { <option [value]="f.v">{{ f.l }}</option> }</select></div>
