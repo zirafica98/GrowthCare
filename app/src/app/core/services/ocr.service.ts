@@ -89,6 +89,7 @@ export class OcrService {
 
       return await this.docs.update(doc.id, { ocr_status: 'review', ocr_text: out.text });
     } catch (err) {
+      console.error('[OCR] failed', err);
       await this.docs.update(doc.id, { ocr_status: 'failed' });
       throw err instanceof AppError && (err.kind === 'ocr' || err.kind === 'network') ? err : appError('ocr', err);
     } finally {

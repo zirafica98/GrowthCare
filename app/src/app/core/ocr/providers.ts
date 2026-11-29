@@ -25,7 +25,8 @@ export class BrowserOcrProvider implements OcrProvider {
   async recognize(input: OcrInput, onProgress?: (p: number) => void): Promise<OcrOutput> {
     if (!this.supports(input.mimeType)) throw appError('ocr', null, 'Ovaj format se ne može očitati na uređaju. Unesite podatke ručno.');
     if (input.mimeType === 'application/pdf') return this.recognizePdf(input.file, onProgress);
-    const image = /heic|heif/i.test(input.mimeType) ? await decodeToPng(input.file) : input.file;
+    // Phone photos (12+ MP) are downscaled first: faster, and avoids running out of memory on iPhone.
+    const image = await decodeToPng(input.file);
     return this.withWorker(async (read) => {
       const r = await read(image, (p) => onProgress?.(p));
       return { text: r.text, confidence: r.confidence, provider: this.name };
@@ -78,7 +79,10 @@ export class BrowserOcrProvider implements OcrProvider {
 
   /** One Tesseract worker for all pages of a document. */
   private async withWorker<T>(fn: (read: (img: Blob, onProgress: (p: number) => void) => Promise<{ text: string; confidence: number | null }>) => Promise<T>): Promise<T> {
-    const { createWorker } = await import('tesseract.js');
+    // tesseract.js is CommonJS: the production bundle exposes it under `default`.
+    const mod = (await import('tesseract.js')) as typeof import('tesseract.js') & { default?: typeof import('tesseract.js') };
+    const createWorker = mod.createWorker ?? mod.default?.createWorker;
+    if (!createWorker) throw appError('ocr', null, 'OCR modul nije učitan.');
     let report: (p: number) => void = () => undefined;
     const worker = await createWorker(['srp_latn', 'eng'], 1, {
       logger: (m: { status: string; progress: number }) => {
@@ -101,7 +105,13 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(appError('ocr'))), 'image/png'));
 }
 
-/** HEIC → PNG through the browser's own decoder (Safari/iOS can; most others cannot). */
+/** Longest side for OCR input; plenty for A4 text, far below phone camera resolution. */
+const OCR_MAX_SIDE = 2600;
+
+/**
+ * Decode with the browser (also HEIC on Safari/iOS) and re-encode as PNG,
+ * downscaled to OCR_MAX_SIDE.
+ */
 async function decodeToPng(file: Blob): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
@@ -109,12 +119,13 @@ async function decodeToPng(file: Blob): Promise<Blob> {
     img.src = url;
     await img.decode();
     const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    canvas.getContext('2d')!.drawImage(img, 0, 0);
+    const scale = Math.min(1, OCR_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
     return await canvasToBlob(canvas);
   } catch {
-    throw appError('ocr', null, 'Ovaj pregledač ne može da otvori HEIC sliku. Otpremite JPG/PNG ili PDF, ili unesite podatke ručno.');
+    throw appError('ocr', null, 'Ovaj pregledač ne može da otvori ovu sliku (npr. HEIC van Safarija). Otpremite JPG/PNG ili PDF, ili unesite podatke ručno.');
   } finally {
     URL.revokeObjectURL(url);
   }
