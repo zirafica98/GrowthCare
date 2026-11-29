@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { DecimalInputDirective } from '../../shared/ui/decimal-input.directive';
 import { FormsModule } from '@angular/forms';
 import { Medication, MedicationStock, TherapySource } from '../../core/models/models';
 import { ChildService } from '../../core/services/child.service';
@@ -19,7 +20,7 @@ import { MedicationFormComponent } from './medication-form.component';
 
 @Component({
   selector: 'app-therapy-page',
-  imports: [FormsModule, PageHeaderComponent, IconComponent, SheetComponent, MedicationFormComponent, EmptyStateComponent, LoadingSkeletonComponent, ErrorStateComponent],
+  imports: [DecimalInputDirective, FormsModule, PageHeaderComponent, IconComponent, SheetComponent, MedicationFormComponent, EmptyStateComponent, LoadingSkeletonComponent, ErrorStateComponent],
   templateUrl: './therapy.page.html',
   styles: [`
     .hero-dose { font-size: 30px; font-weight: 750; letter-spacing: -0.02em; }

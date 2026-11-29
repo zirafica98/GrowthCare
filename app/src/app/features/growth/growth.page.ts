@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DecimalInputDirective } from '../../shared/ui/decimal-input.directive';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { GrowthMeasurement, MeasurementSource } from '../../core/models/models';
 import { ChildService } from '../../core/services/child.service';
@@ -25,7 +26,7 @@ const SOURCES: { v: MeasurementSource; l: string }[] = [
 
 @Component({
   selector: 'app-growth-page',
-  imports: [ReactiveFormsModule, PageHeaderComponent, IconComponent, LineChartComponent, SheetComponent, EmptyStateComponent, LoadingSkeletonComponent, ErrorStateComponent],
+  imports: [DecimalInputDirective, ReactiveFormsModule, PageHeaderComponent, IconComponent, LineChartComponent, SheetComponent, EmptyStateComponent, LoadingSkeletonComponent, ErrorStateComponent],
   template: `
     <div class="page">
       <app-page-header title="Rast i razvoj" [subtitle]="children.selected()?.first_name ?? ''">
@@ -102,11 +103,11 @@ const SOURCES: { v: MeasurementSource; l: string }[] = [
           <div class="field"><label for="g-t">Vreme</label><input id="g-t" class="input" type="time" formControlName="time" /></div>
         </div>
         <div class="grid-2">
-          <div class="field"><label for="g-h">Visina</label><div class="input-group"><input id="g-h" class="input num" type="number" inputmode="decimal" step="0.1" formControlName="height" /><span class="addon">cm</span></div></div>
-          <div class="field"><label for="g-w">Težina</label><div class="input-group"><input id="g-w" class="input num" type="number" inputmode="decimal" step="0.1" formControlName="weight" /><span class="addon">kg</span></div></div>
+          <div class="field"><label for="g-h">Visina</label><div class="input-group"><input id="g-h" class="input num" type="text" inputmode="decimal" autocomplete="off" appDecimal formControlName="height" /><span class="addon">cm</span></div></div>
+          <div class="field"><label for="g-w">Težina</label><div class="input-group"><input id="g-w" class="input num" type="text" inputmode="decimal" autocomplete="off" appDecimal formControlName="weight" /><span class="addon">kg</span></div></div>
         </div>
         @if (bmiPreview()) { <p class="tiny muted">BMI (izračunato): {{ bmiPreview() }}</p> }
-        <div class="field"><label for="g-hc">Obim glave (opciono)</label><div class="input-group"><input id="g-hc" class="input num" type="number" inputmode="decimal" step="0.1" formControlName="head" /><span class="addon">cm</span></div></div>
+        <div class="field"><label for="g-hc">Obim glave (opciono)</label><div class="input-group"><input id="g-hc" class="input num" type="text" inputmode="decimal" autocomplete="off" appDecimal formControlName="head" /><span class="addon">cm</span></div></div>
         <div class="field"><span class="label">Izvor</span>
           <div class="chips">@for (s of sources; track s.v) { <button type="button" class="chip" [attr.aria-pressed]="form.controls.source.value === s.v" (click)="form.controls.source.setValue(s.v)">{{ s.l }}</button> }</div>
         </div>

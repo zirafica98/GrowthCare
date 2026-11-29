@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, output } from '@angular/core';
+import { DecimalInputDirective } from '../../shared/ui/decimal-input.directive';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Child, Sex } from '../../core/models/models';
 import { CHILD_PORTRAITS } from '../../shared/ui/basics';
@@ -18,7 +19,7 @@ export interface ChildFormValue {
 
 @Component({
   selector: 'app-child-form',
-  imports: [ReactiveFormsModule],
+  imports: [DecimalInputDirective, ReactiveFormsModule],
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" class="stack" novalidate>
       <div class="grid-2">
@@ -67,7 +68,7 @@ export interface ChildFormValue {
         <summary class="small muted" style="cursor:pointer; padding:6px 0">Podaci na rođenju (opciono)</summary>
         <div class="grid-2" style="margin-top:8px">
           <div class="field"><label for="cbw">Težina (g)</label><input id="cbw" class="input" type="number" inputmode="numeric" formControlName="birth_weight_g" /></div>
-          <div class="field"><label for="cbl">Dužina (cm)</label><input id="cbl" class="input" type="number" inputmode="decimal" formControlName="birth_length_cm" /></div>
+          <div class="field"><label for="cbl">Dužina (cm)</label><input id="cbl" class="input" type="text" inputmode="decimal" autocomplete="off" appDecimal formControlName="birth_length_cm" /></div>
         </div>
       </details>
       <div class="row" style="justify-content:flex-end">

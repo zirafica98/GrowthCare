@@ -107,7 +107,7 @@
       <div class="notice info"><app-icon name="info" [size]="18" /><span>Unesite novu dozu tačno kako ju je propisao lekar za {{ children.selected()?.first_name }}.</span></div>
       <div class="grid-2">
         <div class="field"><span class="label">Prethodna doza</span><div class="input num" style="display:flex;align-items:center;background:var(--skel-2)">{{ fmt(m.current_dose) }} {{ m.dose_unit }}</div></div>
-        <div class="field"><label for="c-new">Nova doza</label><div class="input-group"><input id="c-new" class="input num" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="cNewDose" /><span class="addon">{{ m.dose_unit }}</span></div></div>
+        <div class="field"><label for="c-new">Nova doza</label><div class="input-group"><input id="c-new" class="input num" type="text" inputmode="decimal" autocomplete="off" appDecimal min="0" [(ngModel)]="cNewDose" /><span class="addon">{{ m.dose_unit }}</span></div></div>
       </div>
       <div class="field"><label for="c-date">Važi od</label><input id="c-date" class="input" type="date" [(ngModel)]="cDate" /></div>
       <div class="field"><span class="label">Izvor</span>
@@ -142,7 +142,7 @@
   <div class="stack">
     <div class="field"><label for="s-name">Pakovanje</label><input id="s-name" class="input" [(ngModel)]="sName" /></div>
     <div class="grid-2">
-      <div class="field"><label for="s-total">Količina leka po pakovanju ({{ med()?.dose_unit }})</label><input id="s-total" class="input num" type="number" inputmode="decimal" [(ngModel)]="sTotal" /></div>
+      <div class="field"><label for="s-total">Količina leka po pakovanju ({{ med()?.dose_unit }})</label><input id="s-total" class="input num" type="text" inputmode="decimal" autocomplete="off" appDecimal [(ngModel)]="sTotal" /></div>
       <div class="field"><label for="s-qty">Broj pakovanja</label><input id="s-qty" class="input num" type="number" inputmode="numeric" min="1" [(ngModel)]="sQty" /></div>
     </div>
     <div class="grid-2">

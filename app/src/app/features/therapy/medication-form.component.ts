@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, output } from '@angular/core';
+import { DecimalInputDirective } from '../../shared/ui/decimal-input.directive';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Medication } from '../../core/models/models';
 import { NewMedicationInput } from '../../core/services/therapy.service';
@@ -13,7 +14,7 @@ const WEEKDAYS = [
 
 @Component({
   selector: 'app-medication-form',
-  imports: [ReactiveFormsModule, IconComponent],
+  imports: [DecimalInputDirective, ReactiveFormsModule, IconComponent],
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" class="stack" novalidate>
       <div class="notice info"><app-icon name="info" [size]="18" /><span>Unesite terapiju tačno onako kako je propisao lekar. GrowthCare ne predlaže niti menja doze.</span></div>
@@ -36,7 +37,7 @@ const WEEKDAYS = [
         <div class="grid-2">
           <div class="field">
             <label for="mdose">Propisana doza</label>
-            <input id="mdose" class="input num" type="number" inputmode="decimal" step="0.01" min="0" formControlName="current_dose" />
+            <input id="mdose" class="input num" type="text" inputmode="decimal" autocomplete="off" appDecimal min="0" formControlName="current_dose" />
           </div>
           <div class="field">
             <label for="munit">Jedinica</label>

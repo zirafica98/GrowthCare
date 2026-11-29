@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { DecimalInputDirective } from '../../shared/ui/decimal-input.directive';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { Child, InjectionReaction } from '../../core/models/models';
@@ -20,7 +21,7 @@ import { SheetComponent } from '../../shared/ui/sheet.component';
  */
 @Component({
   selector: 'app-dose-sheet',
-  imports: [FormsModule, SheetComponent, IconComponent, ChildAvatarComponent],
+  imports: [DecimalInputDirective, FormsModule, SheetComponent, IconComponent, ChildAvatarComponent],
   template: `
     <app-sheet [open]="!!slot()" [title]="mode() === 'give' ? 'Evidentiraj dozu' : 'Doza nije data'" (closed)="close()">
       @if (slot(); as s) {
@@ -39,7 +40,7 @@ import { SheetComponent } from '../../shared/ui/sheet.component';
               <div class="field">
                 <label for="ds-dose">Data doza</label>
                 <div class="input-group">
-                  <input id="ds-dose" class="input num" type="number" inputmode="decimal" step="0.01" min="0" [(ngModel)]="dose" />
+                  <input id="ds-dose" class="input num" type="text" inputmode="decimal" autocomplete="off" appDecimal min="0" [(ngModel)]="dose" />
                   <span class="addon">{{ s.medication.dose_unit }}</span>
                 </div>
               </div>
