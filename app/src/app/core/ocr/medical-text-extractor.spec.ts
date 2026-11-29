@@ -49,6 +49,13 @@ describe('MedicalTextExtractor (candidate extraction only)', () => {
     expect(t.labResults.map((l) => l.test_name)).toEqual(['IGF-1', 'TSH', 'FT4']);
   });
 
+  it('reads one result per line (PDF text layer / OCR line breaks)', () => {
+    const r = extractAll('Datum uzorkovanja: 12.11.2026.\nIGF-1 245.6 [100-400] (ng/mL)\nTSH 2.1 [0.4-4.0] (mIU/L)\nFT4 16.8 H [12-22] (pmol/L)');
+    expect(r.labResults.map((l) => [l.test_name, l.result_value, l.unit])).toEqual([
+      ['IGF-1', '245.6', 'ng/mL'], ['TSH', '2.1', 'mIU/L'], ['FT4', '16.8', 'pmol/L'],
+    ]);
+  });
+
   it('lowers confidence when the OCR engine was unsure', () => {
     const out = adjustForOcrConfidence<{ confidence: Confidence }>([{ confidence: 'high' }, { confidence: 'medium' }], 50);
     expect(out.map((o) => o.confidence)).toEqual(['medium', 'low']);

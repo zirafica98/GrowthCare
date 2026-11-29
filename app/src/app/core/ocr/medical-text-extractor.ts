@@ -227,7 +227,7 @@ export function extractMeasurements(text: string): ExtractedField[] {
   return out;
 }
 
-const LAB_INLINE = /(?:^|[,:;\n]|\.\s)\s*([A-Za-zČĆŽŠĐčćžšđ][^,:;[\]\n]{0,48}?)\s+([<>]?\s?\d+(?:[.,]\d+)?)\s*(H|L|↑|↓|\*)?\s*\[([^\]\n]{1,30})\]\s*(?:\(([^)\n]{1,25})\))?/g;
+const LAB_INLINE = /(?:^|(?<=[)\]])|[,:;\n]|\.\s)\s*([A-Za-zČĆŽŠĐčćžšđ][^,:;[\]\n]{0,48}?)\s+([<>]?\s?\d+(?:[.,]\d+)?)\s*(H|L|↑|↓|\*)?\s*\[([^\]\n]{1,30})\]\s*(?:\(([^)\n]{1,25})\))?/g;
 const LAB_TABLE = /^\s*([A-Za-zČĆŽŠĐčćžšđ][\w\-ČĆŽŠĐčćžšđ/() ]{1,40}?)\s{1,}([<>]?\d+(?:[.,]\d+)?)\s+(?:(H|L|↑|↓)\s+)?([a-zA-Zµ%][\w/*.µ%^]*(?:\/[\w.]+)?)\s+([<>]?\s*\d+(?:[.,]\d+)?\s*[-–]\s*\d+(?:[.,]\d+)?)\s*$/gm;
 const STIM_TEST = /(GLUKOZ[AE]|HORMON[A]?\s+RASTA|KORTIZOL)\s*\(\s*([^)]+?)\s*\)\s*:\s*((?:\d+\s*minut[a]?\s*:\s*[\d.,]+\s*)+)/gi;
 

@@ -35,7 +35,7 @@ Produkcioni build (`npm run build`) koristi `environment.ts` (Supabase).
 Testovi:
 
 ```bash
-npm run test:ci           # 48 unit/integracionih testova u ChromeHeadless
+npm run test:ci           # 50 unit/integracionih testova u ChromeHeadless
 ```
 
 ## Supabase
@@ -79,6 +79,6 @@ Originalni dokumenti se **ne** keširaju lokalno u Supabase režimu; otvaraju se
 
 ## Poznata ograničenja (sledeći koraci)
 
-- OCR na uređaju podržava slike (JPG/PNG); PDF i HEIC (van Safarija) idu na ručni unos ili serverski OCR.
+- OCR na uređaju čita JPG/PNG, PDF (tekstualni sloj direktno, skenirane stranice preko Tesseract-a, do 6 strana) i HEIC (samo Safari/iPhone; drugde ručni unos).
 - ZIP izvoz dokumenata i brisanje naloga sa servera (zahteva admin funkciju) još nisu implementirani; JSON izvoz postoji.
 - Ilustracije su isečene iz dizajn table u niskoj rezoluciji — za produkciju izvesti originalne assete.

@@ -72,7 +72,7 @@ export const OCR_STATUS_LABEL: Record<string, { l: string; tone: string }> = {
             <button class="pick" type="button" (click)="gallery.click()"><app-icon name="image" [size]="26" /><span>Galerija</span></button>
             <button class="pick" type="button" (click)="filePick.click()"><app-icon name="upload" [size]="26" /><span>Fajl / PDF</span></button>
           </div>
-          <p class="tiny muted">PDF, JPG, PNG ili HEIC, do 20 MB. Original se čuva privatno, dostupan samo vašoj porodici.</p>
+          <p class="tiny muted">PDF, JPG, PNG ili HEIC, do 20 MB. Podaci (lab. rezultati, visina, težina, sledeća kontrola) se očitavaju na telefonu i pre čuvanja ih proveravate. Original se čuva privatno, dostupan samo vašoj porodici.</p>
         } @else {
           <div class="card flat tight row">
             <app-icon [name]="file()!.type === 'application/pdf' ? 'file' : 'image'" />
@@ -87,7 +87,7 @@ export const OCR_STATUS_LABEL: Record<string, { l: string; tone: string }> = {
           </div>
           <label class="check"><input type="checkbox" [(ngModel)]="runOcr" [disabled]="!ocrSupported()" />
             <span class="small">Automatski očitaj podatke (OCR) — pre čuvanja ćete ih proveriti{{ ocrSupported() ? '' : ' (nije dostupno za ovaj format)' }}</span></label>
-          <div class="sheet-actions"><button class="btn primary lg block" type="button" [disabled]="busy()" (click)="upload()">{{ busy() ? statusText() : 'Otpremi' }}</button></div>
+          <div class="sheet-actions"><button class="btn primary lg block" type="button" [disabled]="busy()" (click)="upload()">{{ busy() ? statusText() + ocrPct() : 'Otpremi' }}</button></div>
         }
       </div>
     </app-sheet>`,
@@ -113,8 +113,13 @@ export class DocumentsPage {
   readonly filter = signal<DocumentCategory | 'all'>('all');
   readonly addOpen = signal(false);
   readonly file = signal<File | null>(null);
+  private mime = '';
   readonly busy = signal(false);
   readonly statusText = signal('Otpremanje…');
+  readonly ocrPct = computed(() => {
+    const v = Object.values(this.ocr.progress());
+    return v.length ? ` ${v[0]}%` : '';
+  });
   readonly data = childData((id) => this.docs.list(id));
   readonly list = computed(() => (this.data.value() ?? []).filter((d) => this.filter() === 'all' || d.category === this.filter()));
 
@@ -129,7 +134,7 @@ export class DocumentsPage {
 
   ocrSupported(): boolean {
     const f = this.file();
-    return !!f && this.ocr.supports(f.type || 'image/jpeg');
+    return !!f && this.ocr.supports(this.mime);
   }
 
   picked(ev: Event): void {
@@ -138,9 +143,9 @@ export class DocumentsPage {
     input.value = '';
     if (!f) return;
     try {
-      this.docs.validate(f);
+      this.mime = this.docs.validate(f);
       this.file.set(f);
-      this.runOcr = this.ocr.supports(f.type);
+      this.runOcr = this.ocr.supports(this.mime);
       if (this.filter() !== 'all') this.category = this.filter() as DocumentCategory;
     } catch (e) {
       this.toast.error(e);
