@@ -28,6 +28,7 @@ const ICONS: Record<string, string> = {
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  'chevron-up': '<path d="m18 15-6-6-6 6"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   'check-circle': '<circle cx="12" cy="12" r="9.5"/><path d="m8 12 3 3 5-6"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',

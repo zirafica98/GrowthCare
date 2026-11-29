@@ -7,6 +7,8 @@ import { CATEGORY_LABEL, DocumentService } from '../../core/services/document.se
 import { OcrService } from '../../core/services/ocr.service';
 import { ToastService } from '../../core/services/toast.service';
 import { formatDate, toLocalDate } from '../../core/utils/dates';
+import { appError } from '../../core/data/errors';
+import { imagesToPdf } from '../../core/utils/images-to-pdf';
 import { childData } from '../../shared/child-data';
 import { EmptyStateComponent, ErrorStateComponent, LoadingSkeletonComponent, PageHeaderComponent } from '../../shared/ui/basics';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -59,25 +61,37 @@ export const OCR_STATUS_LABEL: Record<string, { l: string; tone: string }> = {
     <button class="fab" type="button" (click)="addOpen.set(true)" aria-label="Dodaj dokument"><app-icon name="plus" [size]="26" /></button>
 
     <input #camera type="file" accept="image/*" capture="environment" hidden (change)="picked($event)" />
-    <input #gallery type="file" accept="image/*" hidden (change)="picked($event)" />
+    <input #gallery type="file" accept="image/*" multiple hidden (change)="picked($event)" />
     <input #filePick type="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,.heic,.heif,.pdf" hidden (change)="picked($event)" />
 
     <app-sheet [open]="addOpen()" title="Dodaj dokument" (closed)="closeAdd()">
       <div class="stack">
         <div class="notice info small"><app-icon name="user" [size]="16" /> Dokument za: <b>{{ children.selected()?.first_name }}</b></div>
-        @if (!file()) {
+        @if (!files().length) {
           <img src="illustrations/ocr-phone.png" alt="" class="add-ill" width="168" height="140" />
           <div class="grid-3">
             <button class="pick" type="button" (click)="camera.click()"><app-icon name="camera" [size]="26" /><span>Kamera</span></button>
             <button class="pick" type="button" (click)="gallery.click()"><app-icon name="image" [size]="26" /><span>Galerija</span></button>
             <button class="pick" type="button" (click)="filePick.click()"><app-icon name="upload" [size]="26" /><span>Fajl / PDF</span></button>
           </div>
-          <p class="tiny muted">PDF, JPG, PNG ili HEIC, do 20 MB. Podaci (lab. rezultati, visina, težina, sledeća kontrola) se očitavaju na telefonu i pre čuvanja ih proveravate. Original se čuva privatno, dostupan samo vašoj porodici.</p>
+          <p class="tiny muted">Dokument na više strana: uslikajte ili izaberite sve strane (redom) — spajaju se u jedan PDF. PDF, JPG, PNG ili HEIC, do 20 MB. Podaci (lab. rezultati, visina, težina, sledeća kontrola) se očitavaju na telefonu i pre čuvanja ih proveravate. Original se čuva privatno, dostupan samo vašoj porodici.</p>
         } @else {
-          <div class="card flat tight row">
-            <app-icon [name]="file()!.type === 'application/pdf' ? 'file' : 'image'" />
-            <span class="grow small ellipsis">{{ file()!.name }}</span>
-            <button class="btn sm ghost" type="button" (click)="file.set(null)">Promeni</button>
+          <div class="card flat tight pages">
+            @for (f of files(); track $index) {
+              <div class="row page-row">
+                <app-icon [name]="isPdf() ? 'file' : 'image'" [size]="18" />
+                <span class="grow small ellipsis">@if (files().length > 1) { <b>Strana {{ $index + 1 }}</b> · } {{ f.name }}</span>
+                @if (files().length > 1 && $index > 0) { <button class="btn sm ghost icon" type="button" (click)="movePage($index, -1)" [attr.aria-label]="'Pomeri stranu ' + ($index + 1) + ' gore'"><app-icon name="chevron-up" [size]="16" /></button> }
+                <button class="btn sm ghost icon" type="button" (click)="removePage($index)" [attr.aria-label]="'Ukloni ' + f.name"><app-icon name="x" [size]="16" /></button>
+              </div>
+            }
+            @if (!isPdf() && files().length < maxPages) {
+              <div class="row add-page">
+                <button class="btn sm outline grow" type="button" (click)="camera.click()"><app-icon name="camera" [size]="16" /> Uslikaj još stranu</button>
+                <button class="btn sm outline grow" type="button" (click)="gallery.click()"><app-icon name="image" [size]="16" /> Iz galerije</button>
+              </div>
+            }
+            @if (files().length > 1) { <p class="tiny muted" style="margin:6px 2px 0">{{ files().length }} strane se čuvaju kao jedan PDF dokument.</p> }
           </div>
           <div class="field"><label for="d-cat">Kategorija</label>
             <select id="d-cat" class="select" [(ngModel)]="category">@for (f of filters.slice(1); track f.v) { <option [value]="f.v">{{ f.l }}</option> }</select></div>
@@ -94,6 +108,9 @@ export const OCR_STATUS_LABEL: Record<string, { l: string; tone: string }> = {
   styles: [`
     .chips.scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
     .chips.scroll .chip { flex: 0 0 auto; }
+    .pages { display: flex; flex-direction: column; gap: 4px; }
+    .page-row { gap: 8px; min-height: 36px; }
+    .add-page { gap: 8px; margin-top: 6px; }
     .add-ill { width: 100%; max-height: 120px; object-fit: cover; border-radius: 18px; }
     .pick { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 8px; border-radius: 16px; border: 1px solid var(--border-strong); background: var(--primary-softer); color: var(--primary-strong); font-weight: 600; cursor: pointer; }
   `],
@@ -112,7 +129,10 @@ export class DocumentsPage {
   readonly fmt = formatDate;
   readonly filter = signal<DocumentCategory | 'all'>('all');
   readonly addOpen = signal(false);
-  readonly file = signal<File | null>(null);
+  /** Picked pages, in order. Several images → one PDF; a PDF is always alone. */
+  readonly files = signal<File[]>([]);
+  readonly maxPages = 10;
+  readonly isPdf = computed(() => this.files().some((f) => this.docs.validate(f) === 'application/pdf'));
   private mime = '';
   readonly busy = signal(false);
   readonly statusText = signal('Otpremanje…');
@@ -133,18 +153,22 @@ export class DocumentsPage {
   }
 
   ocrSupported(): boolean {
-    const f = this.file();
-    return !!f && this.ocr.supports(this.mime);
+    return !!this.files().length && this.ocr.supports(this.mime);
   }
 
   picked(ev: Event): void {
     const input = ev.target as HTMLInputElement;
-    const f = input.files?.[0] ?? null;
+    const picked = [...(input.files ?? [])];
     input.value = '';
-    if (!f) return;
+    if (!picked.length) return;
     try {
-      this.mime = this.docs.validate(f);
-      this.file.set(f);
+      const mimes = picked.map((f) => this.docs.validate(f));
+      const hasPdf = mimes.includes('application/pdf');
+      const next = [...this.files(), ...picked];
+      if (hasPdf && next.length > 1) throw appError('upload', null, 'PDF se dodaje sam. Za dokument na više strana izaberite slike strana.');
+      if (next.length > this.maxPages) throw appError('upload', null, `Najviše ${this.maxPages} strana po dokumentu.`);
+      this.files.set(next);
+      this.mime = next.length > 1 ? 'application/pdf' : mimes[0];
       this.runOcr = this.ocr.supports(this.mime);
       if (this.filter() !== 'all') this.category = this.filter() as DocumentCategory;
     } catch (e) {
@@ -155,18 +179,33 @@ export class DocumentsPage {
   closeAdd(): void {
     if (this.busy()) return;
     this.addOpen.set(false);
-    this.file.set(null);
+    this.files.set([]);
     this.title = '';
   }
 
+  removePage(i: number): void {
+    const next = this.files().filter((_, j) => j !== i);
+    this.files.set(next);
+    this.mime = next.length > 1 ? 'application/pdf' : next.length ? this.docs.validate(next[0]) : '';
+    this.runOcr = this.ocr.supports(this.mime);
+  }
+
+  movePage(i: number, delta: number): void {
+    const next = [...this.files()];
+    [next[i], next[i + delta]] = [next[i + delta], next[i]];
+    this.files.set(next);
+  }
+
   async upload(): Promise<void> {
-    const f = this.file();
+    const pages = this.files();
     const childId = this.children.selectedChildId();
-    if (!f || !childId) return;
+    if (!pages.length || !childId) return;
     this.busy.set(true);
-    this.statusText.set('Otpremanje…');
+    this.statusText.set(pages.length > 1 ? 'Spajanje strana…' : 'Otpremanje…');
     let doc: MedicalDocument | null = null;
     try {
+      const f = pages.length > 1 ? await imagesToPdf(pages, `${pages[0].name.replace(/\.[^.]+$/, '') || 'dokument'}-${pages.length}-strane.pdf`) : pages[0];
+      this.statusText.set('Otpremanje…');
       doc = await this.docs.upload(childId, f, { category: this.category, title: this.title, document_date: this.docDate || null });
       if (this.visit()) doc = await this.docs.update(doc.id, { doctor_visit_id: this.visit() });
       if (this.runOcr && this.ocrSupported()) {
@@ -175,7 +214,7 @@ export class DocumentsPage {
           doc = await this.ocr.process(doc, f);
           this.toast.info('Dokument je očitan. Proverite podatke pre čuvanja.');
           this.addOpen.set(false);
-          this.file.set(null);
+          this.files.set([]);
           await this.router.navigate(['/app/documents', doc.id, 'review']);
           return;
         } catch {
@@ -186,7 +225,7 @@ export class DocumentsPage {
         this.toast.success('Dokument je sačuvan.');
       }
       this.addOpen.set(false);
-      this.file.set(null);
+      this.files.set([]);
       await this.router.navigate(['/app/documents', doc.id]);
     } catch (e) {
       this.toast.error(e);
