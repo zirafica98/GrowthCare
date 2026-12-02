@@ -111,8 +111,8 @@ export class DashboardPage {
     const failed = s.documents.filter((d) => d.ocr_status === 'failed').length;
     if (failed) out.push({ icon: 'file', tone: 'warning', text: `${failed} dokument(a) nije očitano — unesite podatke ručno`, link: '/app/documents' });
     const med = this.activeMed();
-    for (const st of s.stock) {
-      if (!med || st.medication_id !== med.id) continue;
+    const st = med ? this.therapy.currentStock(s.stock, med.id) : null;
+    if (med && st) {
       const est = this.therapy.estimate(st, med, s.injections, now);
       if (est.daysLeft !== null && est.daysLeft <= st.reminder_threshold_days) {
         out.push({ icon: 'package', tone: 'warning', text: `Zaliha leka: procena još ~${est.daysLeft} dana`, link: '/app/therapy' });
