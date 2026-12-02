@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { DecimalInputDirective } from '../../shared/ui/decimal-input.directive';
 import { FormsModule } from '@angular/forms';
-import { Medication, MedicationStock, TherapySource } from '../../core/models/models';
+import { Medication, MedicationStock, TherapyChange, TherapySource } from '../../core/models/models';
 import { ChildService } from '../../core/services/child.service';
 import { DocumentService } from '../../core/services/document.service';
 import { DoseService } from '../../core/services/dose.service';
@@ -217,6 +217,70 @@ export class TherapyPage implements OnInit {
       });
       this.stockOpen.set(null);
       this.toast.success('Zaliha je sačuvana.');
+    });
+  }
+
+  /** Chip label; adds the start date and dose when two therapies share a name (e.g. a duplicate). */
+  medLabel(m: Medication): string {
+    const same = this.active().filter((x) => x.name.trim().toLowerCase() === m.name.trim().toLowerCase()).length > 1;
+    return same ? `${m.name} · ${this.fmt(m.current_dose)} ${m.dose_unit} · od ${formatDate(m.start_date)}` : m.name;
+  }
+
+    /** Delete a therapy entered by mistake (with its doses, history and stock). */
+  async removeMedication(m: Medication): Promise<void> {
+    const d = this.data.value();
+    const doses = (d?.injections ?? []).filter((i) => i.medication_id === m.id && i.status !== 'pending').length;
+    const others = (d?.meds ?? []).filter((x) => x.id !== m.id && x.active).length;
+    const ok = await this.confirm.ask({
+      title: `Obrisati terapiju ${m.name}?`,
+      message: doses
+        ? `Briše se ova terapija i sve što je uz nju zabeleženo: ${doses} doza, istorija promena doze i zaliha. Brisanje se ne može poništiti. Ako je terapija samo završena, umesto brisanja izaberite „Završi terapiju”.`
+        : 'Briše se ova terapija, njena istorija doze i zaliha. Uz nju nema zabeleženih doza. Brisanje se ne može poništiti.',
+      details: [
+        { label: 'Lek', value: m.name },
+        { label: 'Doza', value: `${this.fmt(m.current_dose)} ${m.dose_unit}` },
+        { label: 'Početak', value: formatDate(m.start_date) },
+        { label: 'Zabeleženih doza', value: String(doses) },
+        ...(others ? [{ label: 'Ostaje aktivno', value: `${others} ${others === 1 ? 'terapija' : 'terapije'}` }] : []),
+      ],
+      danger: true,
+      confirmText: 'Obriši terapiju',
+      ...(doses ? { typeToConfirm: 'OBRIŠI' } : {}),
+    });
+    if (!ok) return;
+    await this.run(async () => {
+      await this.therapy.removeMedication(m);
+      this.medForm.set(null);
+      this.selectedMed.set(null);
+      this.toast.success(`Terapija ${m.name} je obrisana.`);
+      this.data.reload();
+    });
+  }
+
+  /** Delete one dose-change record entered by mistake. */
+  async removeChange(c: TherapyChange): Promise<void> {
+    const d = this.data.value();
+    const med = d?.meds.find((x) => x.id === c.medication_id) ?? null;
+    const mine = (d?.changes ?? []).filter((x) => x.medication_id === c.medication_id)
+      .sort((a, b) => `${a.changed_at}|${a.created_at}`.localeCompare(`${b.changed_at}|${b.created_at}`));
+    const isLatest = mine[mine.length - 1]?.id === c.id;
+    const ok = await this.confirm.ask({
+      title: 'Obrisati ovu promenu doze?',
+      message: isLatest && med
+        ? `Zapis se briše, a zabeležena doza se vraća na ${this.fmt(mine[mine.length - 2]?.new_dose ?? c.previous_dose ?? 0)} ${c.dose_unit}. Već upisane doze se ne menjaju.`
+        : 'Zapis se briše iz istorije terapije. Trenutna doza i već upisane doze se ne menjaju.',
+      details: [
+        { label: 'Datum', value: formatDate(c.changed_at) },
+        { label: 'Promena', value: `${this.fmt(c.previous_dose ?? 0)} → ${this.fmt(c.new_dose)} ${c.dose_unit}` },
+      ],
+      danger: true,
+      confirmText: 'Obriši',
+    });
+    if (!ok) return;
+    await this.run(async () => {
+      await this.therapy.removeChange(c, d?.changes ?? [], med);
+      this.toast.success('Promena doze je obrisana.');
+      this.data.reload();
     });
   }
 

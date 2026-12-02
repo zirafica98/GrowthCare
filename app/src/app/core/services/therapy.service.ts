@@ -83,6 +83,35 @@ export class TherapyService {
     return saved;
   }
 
+  /**
+   * Delete a medication entered by mistake. The database cascades its doses,
+   * dose-change history and stock rows; its reminders are removed here.
+   */
+  async removeMedication(med: Medication): Promise<void> {
+    for (const r of await this.reminders.forEntity('medication', med.id)) await this.reminders.remove(r.id);
+    await this.data.remove('medications', med.id);
+  }
+
+  /**
+   * Delete one dose-change record entered by mistake. Removing the latest one
+   * restores the dose that was recorded before it. The first record (start of
+   * therapy) cannot be removed on its own — delete the therapy instead.
+   */
+  async removeChange(change: TherapyChange, all: TherapyChange[], med: Medication | null): Promise<void> {
+    const mine = all.filter((c) => c.medication_id === change.medication_id)
+      .sort((a, b) => `${a.changed_at}|${a.created_at}`.localeCompare(`${b.changed_at}|${b.created_at}`));
+    if (mine.length <= 1 || mine[0].id === change.id) {
+      throw appError('validation', null, 'Ovo je početak terapije. Ako je cela terapija pogrešno uneta, obrišite terapiju.');
+    }
+    const isLatest = mine[mine.length - 1].id === change.id;
+    await this.data.remove('therapy_changes', change.id);
+    if (isLatest && med) {
+      const restored = mine[mine.length - 2].new_dose;
+      const saved = await this.data.update<Medication>('medications', med.id, { current_dose: restored });
+      await this.reminders.ensureDoseReminder(saved);
+    }
+  }
+
   /** Explicit, parent-entered dose change. Stored with previous/new values and its source. */
   async changeDose(med: Medication, input: DoseChangeInput): Promise<TherapyChange> {
     if (!(input.newDose > 0)) throw appError('validation', null, 'Unesite novu zabeleženu dozu.');

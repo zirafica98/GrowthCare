@@ -17,7 +17,7 @@
     @if (med(); as m) {
       @if (active().length > 1) {
         <div class="chips" style="margin-bottom:10px">
-          @for (a of active(); track a.id) { <button type="button" class="chip" [attr.aria-pressed]="a.id === m.id" (click)="selectedMed.set(a.id)">{{ a.name }}</button> }
+          @for (a of active(); track a.id) { <button type="button" class="chip" [attr.aria-pressed]="a.id === m.id" (click)="selectedMed.set(a.id)">{{ medLabel(a) }}</button> }
         </div>
       }
       <section class="card stack">
@@ -80,6 +80,9 @@
             <div class="tiny muted">{{ fmtDate(c.changed_at) }} · {{ c.previous_dose == null ? '' : fmt(c.previous_dose) + ' → ' }}{{ fmt(c.new_dose) }} {{ c.dose_unit }}{{ c.note ? ' · ' + c.note : '' }}</div>
           </div>
           <span class="badge">{{ c.source_type === 'doctor_visit' ? 'Kontrola' : c.source_type === 'document' ? 'Dokument' : 'Ručno' }}</span>
+          @if (c.previous_dose != null) {
+            <button class="icon-btn" type="button" [disabled]="busy()" (click)="removeChange(c)" aria-label="Obriši ovu promenu doze"><app-icon name="trash" [size]="18" /></button>
+          }
         </div>
       } @empty { <p class="muted small" style="padding:12px 0">Nema promena.</p> }
     </div>
@@ -87,7 +90,8 @@
       <div class="section-title"><h3>Završene terapije</h3></div>
       <div class="card" style="padding:4px 16px">
         @for (m of inactive(); track m.id) {
-          <div class="change"><div class="grow"><b class="small">{{ m.name }}</b><div class="tiny muted">{{ fmtDate(m.start_date) }} – {{ fmtDate(m.end_date) }} · {{ fmt(m.current_dose) }} {{ m.dose_unit }}</div></div></div>
+          <div class="change"><div class="grow"><b class="small">{{ m.name }}</b><div class="tiny muted">{{ fmtDate(m.start_date) }} – {{ fmtDate(m.end_date) }} · {{ fmt(m.current_dose) }} {{ m.dose_unit }}</div></div>
+            <button class="icon-btn" type="button" [disabled]="busy()" (click)="removeMedication(m)" [attr.aria-label]="'Obriši terapiju ' + m.name"><app-icon name="trash" [size]="18" /></button></div>
         }
       </div>
     }
@@ -98,6 +102,10 @@
 <app-sheet [open]="!!medForm()" [title]="medForm() === 'new' ? 'Nova terapija' : 'Izmeni terapiju'" (closed)="medForm.set(null)">
   @if (medForm(); as f) {
     <app-medication-form [initial]="f === 'new' ? null : f" [busy]="busy()" (saved)="addMedication($event)" />
+    @if (f !== 'new') {
+      <button class="btn ghost block" type="button" style="margin-top:12px; color:var(--danger)" [disabled]="busy()" (click)="removeMedication(f)">
+        <app-icon name="trash" [size]="18" /> Obriši ovu terapiju (pogrešno uneta)</button>
+    }
     @if (f !== 'new') { <p class="tiny muted" style="margin-top:8px">Dozu menjate preko „Unesi promenu doze”, da bi promena ostala zabeležena.</p> }
   }
 </app-sheet>
