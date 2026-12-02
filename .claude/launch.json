@@ -27,6 +27,15 @@
         "4300"
       ],
       "port": 4300
+    },
+    {
+      "name": "news-site",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd /Volumes/ExtremePro/Projects/News && PATH=/opt/homebrew/opt/node/bin:$PATH npx ng serve --port 4310"
+      ],
+      "port": 4310
     }
   ]
 }
