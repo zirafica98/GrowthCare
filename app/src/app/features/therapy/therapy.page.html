@@ -43,8 +43,9 @@
           <button class="card flat tight" type="button" style="text-align:left; cursor:pointer" (click)="openStock(si.s)">
             <div class="row between small"><span class="muted">Preostalo u pakovanju (procena)</span><b>{{ si.est.daysLeft !== null ? '~ ' + si.est.daysLeft + ' dana' : '—' }}</b></div>
             <div class="meter" [class.low]="si.est.daysLeft !== null && si.est.daysLeft <= si.s.reminder_threshold_days" style="margin:8px 0"><span [style.width.%]="si.pct"></span></div>
-            <div class="tiny muted">{{ si.s.package_name }} · ostalo ~{{ fmt(si.est.remaining) }} {{ m.dose_unit }} od {{ fmt(si.s.total_amount * si.s.quantity) }}{{ si.expiryDays !== null ? ' · rok za ' + si.expiryDays + ' dana' : '' }}</div>
+            <div class="tiny muted">{{ si.s.package_name }} · ostalo ~{{ fmt(si.est.remaining) }} {{ m.dose_unit }} od {{ fmt(si.s.total_amount * si.s.quantity) }}{{ si.expiryDays !== null ? ' · rok za ' + si.expiryDays + ' dana' : '' }} · dodirni za izmenu</div>
           </button>
+          <button class="btn sm block" type="button" [class.primary]="si.est.daysLeft !== null && si.est.daysLeft <= si.s.reminder_threshold_days" [class.outline]="!(si.est.daysLeft !== null && si.est.daysLeft <= si.s.reminder_threshold_days)" [disabled]="busy()" (click)="newPackage(si.s)"><app-icon name="package" [size]="16" /> Otvorio sam novi uložak</button>
         } @empty {
           <button class="btn ghost sm" type="button" style="align-self:flex-start" (click)="openStock(null)"><app-icon name="package" [size]="16" /> Prati zalihu leka</button>
         }

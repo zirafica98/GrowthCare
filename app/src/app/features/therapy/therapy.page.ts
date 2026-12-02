@@ -93,7 +93,8 @@ export class TherapyPage implements OnInit {
     const m = this.med();
     const d = this.data.value();
     if (!m || !d) return [];
-    return d.stock.filter((s) => s.medication_id === m.id).map((s) => {
+    const current = this.therapy.currentStock(d.stock, m.id);
+    return (current ? [current] : []).map((s) => {
       const est = this.therapy.estimate(s, m, d.injections);
       const total = s.total_amount * Math.max(1, s.quantity);
       return { s, est, pct: total ? Math.round((est.remaining / total) * 100) : 0, expiryDays: this.therapy.daysUntilExpiry(s) };
@@ -216,6 +217,30 @@ export class TherapyPage implements OnInit {
       });
       this.stockOpen.set(null);
       this.toast.success('Zaliha je sačuvana.');
+    });
+  }
+
+  /** One tap when a new cartridge/pen is opened. */
+  async newPackage(s: MedicationStock): Promise<void> {
+    const m = this.med();
+    if (!m) return;
+    const total = s.total_amount;
+    const daily = m.current_dose > 0 ? m.current_dose : null;
+    const ok = await this.confirm.ask({
+      title: 'Otvorili ste novi uložak?',
+      message: 'Preostala količina se računa ispočetka, od današnjeg dana.',
+      details: [
+        { label: 'Pakovanje', value: s.package_name },
+        { label: 'Količina', value: `${this.fmt(total)} ${m.dose_unit}` },
+        { label: 'Otvoren', value: 'danas' },
+        ...(daily ? [{ label: 'Trajaće oko', value: `${Math.floor(total / daily)} dana (procena)` }] : []),
+      ],
+      confirmText: 'Da, novi uložak',
+    });
+    if (!ok) return;
+    await this.run(async () => {
+      await this.therapy.startNewPackage(s);
+      this.toast.success('Zabeležen je novi uložak. Brojanje kreće od danas.');
     });
   }
 

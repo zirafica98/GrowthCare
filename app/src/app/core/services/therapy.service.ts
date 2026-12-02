@@ -114,6 +114,17 @@ export class TherapyService {
     return row.created_at ? this.data.update<MedicationStock>('medication_stock', row.id, row) : this.data.insert('medication_stock', { ...row, created_at: new Date().toISOString() });
   }
 
+  /** The package in use: the most recently opened one (older rows are used-up packages). */
+  currentStock(stock: MedicationStock[], medicationId: string): MedicationStock | null {
+    const key = (s: MedicationStock) => `${s.opened_at ?? ''}|${s.created_at ?? ''}`;
+    return stock.filter((s) => s.medication_id === medicationId).sort((a, b) => key(b).localeCompare(key(a)))[0] ?? null;
+  }
+
+  /** "I opened a new cartridge today": same package size, counting restarts today. */
+  startNewPackage(s: MedicationStock, openedOn = toLocalDate(new Date())): Promise<MedicationStock> {
+    return this.data.update<MedicationStock>('medication_stock', s.id, { opened_at: openedOn, quantity: 1 });
+  }
+
   removeStock(id: string): Promise<void> {
     return this.data.remove('medication_stock', id);
   }

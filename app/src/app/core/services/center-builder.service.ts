@@ -65,9 +65,9 @@ export class CenterBuilderService {
       // Stock estimate below threshold.
       if (prefs.stock_enabled) {
         const [stock, meds, inj] = await Promise.all([this.therapy.stock(c.id), this.therapy.medications(c.id), this.doses.injections(c.id, addDays(now, -400))]);
-        for (const st of stock) {
-          const med = meds.find((m) => m.id === st.medication_id);
-          if (!med || !med.active) continue;
+        for (const med of meds) {
+          const st = this.therapy.currentStock(stock, med.id);
+          if (!st || !med.active) continue;
           const est = this.therapy.estimate(st, med, inj, now);
           if (est.daysLeft !== null && est.daysLeft <= st.reminder_threshold_days) {
             items.push({

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { debounceTime, filter } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { DataService } from '../core/data/data.service';
 import { AuthService } from '../core/auth/auth.service';
 import { isDemoMode } from '../core/data/provide-backend';
 import { ChildService } from '../core/services/child.service';
@@ -166,6 +167,10 @@ export class AppLayoutComponent {
       untracked(() => void this.center.refresh(list));
     });
     this.sync.afterFlush(() => void this.center.refresh(this.children.children()));
+    // …and right after a local change that affects notifications (new cartridge, recorded dose, visit…).
+    const affects = new Set(['medication_stock', 'injections', 'medications', 'doctor_visits', 'lab_tests', 'growth_measurements', 'reminders', 'notification_preferences']);
+    inject(DataService).changes$.pipe(filter((t) => affects.has(t)), debounceTime(400), takeUntilDestroyed())
+      .subscribe(() => void this.center.refresh(this.children.children()));
     // Surface sync conflicts (e.g. the other parent recorded the same dose).
     effect(() => {
       const problems = this.sync.problems();
